@@ -34,41 +34,87 @@ export default function CadastrarClientes() {
     handleSubmit,
     register,
     formState: { errors },
+    setError,
+    watch,
+    setValue,
   } = useForm<FormType>({
     resolver: zodResolver(regras),
+    defaultValues: {
+      nome: "Daniel Ventura",
+      email: "danielvalmeida91@gmail.com",
+      cpfcnpj: "12345678900",
+      sexo: "M",
+      cep: "36770066",
+      rua: "Rua Joaquim Peixoto Ramos",
+      bairro: "Centro",
+      cidade: "Cataguases",
+      estado: "MG",
+      numero: "12",
+      complemento: "201",
+    },
   });
 
-  function onSubmit(data: FormType) {
-    // console.log('DATA DENTRO DO ONSUBMIT', data)
+  async function onSubmit(data: FormType) {
+    console.log("DATA DENTRO DO ONSUBMIT", data);
+
+    const response = await fetch("/api/create/clientes", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+    const json = await response.json();
+    console.log("response", json);
   }
   // console.log('Error', errors)
 
   async function buscaCep() {
-    const busca = await fetch("https://viacep.com.br/ws/36770066/json/");
-    const response = await busca.json();
-    console.log("response", response);
+    const cep = watch("cep");
+    if (cep.length !== 8) {
+      setError("cep", { message: "Cep inválido." });
+      return;
+    }
+    try {
+      setError("cep", { message: "" });
+      const busca = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const response = await busca.json();
+      if (response?.erro) {
+        return;
+      }
+      setValue("bairro", response.bairro ?? "");
+      setValue("cidade", response.localidade ?? "");
+      setValue("estado", response.uf ?? "");
+      setValue("rua", response.logradouro ?? "");
+    } catch (error) {
+      console.error("error", error);
+    }
   }
-
-  // xs > 12 colunas
-  // sm > 6 colunas
-  // md > qtd recebida por propriedade
 
   return (
     <>
       <h1 className="text-center">Cadastrar Cliente</h1>
-      <div className="w-full flex items-center justify-center bg-gray-900 py-10 px-2 gap-4">
+      <div className="w-full flex items-center justify-center px-10">
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
-          className="grid grid-cols-12 space-y-6 space-x-2 gap-4"
+          className="grid grid-cols-12 space-y-6 space-x-2"
         >
+          <Input
+            errors={errors}
+            label="CPF/CNPJ"
+            name="cpfcnpj"
+            register={register}
+            required
+            size={3}
+          />
           <Input
             errors={errors}
             label="Nome"
             name="nome"
             register={register}
             required
-            size={8}
+            size={9}
           />
           <Input
             errors={errors}
@@ -76,7 +122,15 @@ export default function CadastrarClientes() {
             name="email"
             register={register}
             required
-            size={4}
+            size={9}
+          />
+          <Input
+            errors={errors}
+            label="Sexo"
+            name="sexo"
+            register={register}
+            required
+            size={3}
           />
           <InputCallback
             errors={errors}
@@ -84,7 +138,7 @@ export default function CadastrarClientes() {
             name="cep"
             register={register}
             required
-            size={12}
+            size={3}
             funcaoParaSerMostrada={buscaCep}
           />
           <Input
@@ -93,7 +147,23 @@ export default function CadastrarClientes() {
             name="rua"
             register={register}
             required
-            size={12}
+            size={9}
+          />
+          <Input
+            errors={errors}
+            label="Número"
+            name="numero"
+            register={register}
+            required
+            size={4}
+          />
+          <Input
+            errors={errors}
+            label="Complemento"
+            name="complemento"
+            register={register}
+            required
+            size={8}
           />
           <Input
             errors={errors}
@@ -101,7 +171,7 @@ export default function CadastrarClientes() {
             name="bairro"
             register={register}
             required
-            size={6}
+            size={5}
           />
           <Input
             errors={errors}
@@ -109,7 +179,7 @@ export default function CadastrarClientes() {
             name="cidade"
             register={register}
             required
-            size={4}
+            size={5}
           />
           <Input
             errors={errors}
@@ -119,27 +189,12 @@ export default function CadastrarClientes() {
             required
             size={2}
           />
-          <Input
-            errors={errors}
-            label="Número"
-            name="numero"
-            register={register}
-            required
-            size={6}
-          />
-          <Input
-            errors={errors}
-            label="Complemento"
-            name="complemento"
-            register={register}
-            required
-            size={6}
-          />
-
-          <div className="col-span-6 flex items-center justify-start">
-            <button className="mt-10 bg-white text-black py-2 px-4 rounded-md hover:bg-gray-400 ">
-              Enviar
-            </button>
+          <div className="col-span-12">
+            <div className="flex items-center justify-end pr-2">
+              <button className="mt-10 border px-4 py-2 rounded-md cursor-pointer hover:bg-zinc-300 hover:text-zinc-900">
+                Enviar
+              </button>
+            </div>
           </div>
         </form>
       </div>
